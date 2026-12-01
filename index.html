@@ -292,6 +292,8 @@
         .tag-dropdown-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 8px; }
         .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
         .tag-item { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--input-bg); border: 2px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; color: var(--text); }
+        .tag-item { max-width: 100%; word-break: break-all; text-align: left; }
+        .tag-dropdown { max-width: min(420px, calc(100vw - 32px)); }
         .tag-item:hover { border-color: var(--accent); color: var(--accent); }
         .tag-item.preset { background: var(--accent-bg); border-color: var(--accent-soft); }
         .tag-item-x { font-size: 10px; color: var(--text-secondary); padding: 0 2px; border-radius: 50%; cursor: pointer; margin-left: 4px; }
@@ -315,6 +317,22 @@
         .random-name-btn { padding: 0 16px; background: var(--accent-bg); border: 2px solid var(--border); border-radius: 12px; font-size: 20px; cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
         .random-name-btn:hover { border-color: var(--accent); background: var(--accent-soft); transform: rotate(15deg); }
         .random-name-btn:active { transform: rotate(360deg); transition: transform 0.5s; }
+        .name-replace-box { margin-top: 10px; padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; }
+        .name-replace-title { font-size: 13px; font-weight: 700; color: var(--text); display: block; margin-bottom: 8px; }
+        .name-replace-inputs { display: flex; align-items: center; gap: 6px; }
+        .name-replace-inputs input { flex: 1; min-width: 0; padding: 8px 10px; border: 2px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; font-family: inherit; background: var(--card); color: var(--text); }
+        .name-replace-inputs input:focus { outline: none; border-color: var(--accent); }
+        .name-replace-inputs span { font-weight: 800; color: var(--accent); }
+        .name-replace-hint { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+        .name-replace-hint b { color: var(--accent); }
+        .folder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; }
+        .folder-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; min-width: 200px; }
+        .folder-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+        .folder-row span { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+        .folder-row:has(input:checked) { border-color: var(--accent); background: var(--accent-bg); }
+        .folder-row:has(input:checked) span { color: var(--accent); }
+        .folder-pick-btn { padding: 6px 12px; border: 2px solid var(--accent); border-radius: 8px; background: var(--card); color: var(--accent); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; }
+        .folder-name { width: 100%; font-size: 11px; color: var(--text-secondary); padding-left: 24px; word-break: break-all; }
         .fav-name-box { margin-top: 10px; padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; }
         .fav-name-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
         .fav-name-title { font-size: 13px; font-weight: 700; color: var(--text); }
@@ -381,6 +399,15 @@
                             <input type="checkbox" id="randomEachToggle">
                             <span>🔢 파일마다 다른 무작위 숫자 이름</span>
                         </label>
+                        <div class="name-replace-box">
+                            <span class="name-replace-title">🔁 파일명 속 이름 바꾸기</span>
+                            <div class="name-replace-inputs">
+                                <input type="text" id="nameFindInput" placeholder="찾을 이름 (예: 루나)" maxlength="60">
+                                <span>→</span>
+                                <input type="text" id="nameReplaceInput" placeholder="바꿀 이름 (예: 세라)" maxlength="60">
+                            </div>
+                            <div class="name-replace-hint" id="nameReplaceHint">예) 루나_angry.png → 세라_angry.png (모든 파일에 한 번에 적용)</div>
+                        </div>
                     </div>
                     <div class="toggle-section">
                         <div class="section-title">🧹 메타데이터 제거</div>
@@ -416,6 +443,11 @@
                         <input type="checkbox" id="zipToggle">
                         <span>📦 ZIP 파일 하나로 묶어서 받기</span>
                     </label>
+                    <div class="folder-row" id="folderRow" style="display: none;">
+                        <label><input type="checkbox" id="folderToggle"><span>📁 선택한 폴더에 바로 저장 (같은 이름은 덮어쓰기)</span></label>
+                        <button type="button" class="folder-pick-btn" id="folderPickBtn">폴더 선택</button>
+                        <div class="folder-name" id="folderName">선택한 폴더 없음</div>
+                    </div>
                     <button class="process-btn" id="processBtn">처리 및 다운로드</button>
                     <div class="status" id="status"></div>
                 </div>
@@ -442,7 +474,7 @@
                                 <div class="tag-dropdown-title">커스텀 태그</div>
                                 <div class="tag-list" id="customTagList"></div>
                                 <div class="tag-add-row">
-                                    <input type="text" class="tag-add-input" id="tagAddInput" placeholder="새 태그 이름" maxlength="20">
+                                    <input type="text" class="tag-add-input" id="tagAddInput" placeholder="새 태그 이름" maxlength="60">
                                     <button class="tag-add-btn" id="tagAddBtn">+ 추가</button>
                                 </div>
                                 <div class="tag-file-row">
@@ -623,12 +655,13 @@
         modalConfirm.addEventListener('click', () => { if (pendingDeleteAction === 'selected') { Array.from(selectedIndices).sort((a, b) => b - a).forEach(idx => { URL.revokeObjectURL(filePreviews[idx]); selectedFiles.splice(idx, 1); filePreviews.splice(idx, 1); imageTags.splice(idx, 1); }); selectedIndices.clear(); if (selectedFiles.length === 0) qualitySection.classList.remove('active'); } modalOverlay.classList.remove('active'); pendingDeleteAction = null; updateUI(); });
 
         function handleFiles(files) { if (!files.length) return; files.forEach(file => { selectedFiles.push(file); filePreviews.push(URL.createObjectURL(file)); imageTags.push(''); }); updateUI(); fileInput.value = ''; }
-        function updateUI() { const hasFiles = selectedFiles.length > 0; if (!hasFiles) { baseFilenameInput.value = ''; baseFilenameInput.classList.remove('disabled'); document.getElementById('keepOriginalName').checked = false; originalOrder = null; tagSortBtn.textContent = '📑 태그별 정렬'; } filenameSection.classList.toggle('active', hasFiles); formatSection.classList.toggle('active', hasFiles); toggleSection.classList.toggle('active', hasFiles); processBtn.classList.toggle('active', hasFiles); document.getElementById('zipRow').style.display = hasFiles ? 'flex' : 'none'; previewPanel.classList.toggle('active', hasFiles); fileCountBadge.textContent = selectedFiles.length + '개'; updateImageGrid(); updateSelectionUI(); hideStatus(); }
+        function updateUI() { const hasFiles = selectedFiles.length > 0; if (!hasFiles) { baseFilenameInput.value = ''; baseFilenameInput.classList.remove('disabled'); document.getElementById('keepOriginalName').checked = false; originalOrder = null; tagSortBtn.textContent = '📑 태그별 정렬'; } filenameSection.classList.toggle('active', hasFiles); formatSection.classList.toggle('active', hasFiles); toggleSection.classList.toggle('active', hasFiles); processBtn.classList.toggle('active', hasFiles); document.getElementById('zipRow').style.display = hasFiles ? 'flex' : 'none'; document.getElementById('folderRow').style.display = (hasFiles && typeof window.showDirectoryPicker === 'function') ? 'flex' : 'none'; previewPanel.classList.toggle('active', hasFiles); fileCountBadge.textContent = selectedFiles.length + '개'; updateImageGrid(); updateSelectionUI(); hideStatus(); }
         function updateSelectionUI() { const count = selectedIndices.size; selectedCountBadge.textContent = count + '개'; deselectAllBtn.disabled = count === 0; deleteSelectedBtn.disabled = count === 0; tagBtn.disabled = count === 0; tagSortBtn.disabled = selectedFiles.length === 0; selectAllBtn.textContent = count === selectedFiles.length && selectedFiles.length > 0 ? '전체 해제' : '전체 선택'; }
 
         
         // 파일명 생성 (태그 + 번호 매김 포함)
-        function generateOutputName(idx, format) {
+        function generateOutputName(idx, format) { return applyNameReplace(baseOutputName(idx, format)); }
+        function baseOutputName(idx, format) {
             // 원본 파일명 유지 옵션
             const keepOriginal = document.getElementById('keepOriginalName').checked;
             if (keepOriginal) {
@@ -791,11 +824,11 @@
 
         function stripWebPMetadata(arrayBuffer) { const view = new DataView(arrayBuffer), uint8 = new Uint8Array(arrayBuffer); if (String.fromCharCode(uint8[0],uint8[1],uint8[2],uint8[3]) !== 'RIFF' || String.fromCharCode(uint8[8],uint8[9],uint8[10],uint8[11]) !== 'WEBP') throw new Error('Invalid WebP'); const metadataChunks = ['EXIF','XMP ','ICCP'], chunks = []; let offset = 12, vp8xIdx = -1; while (offset < arrayBuffer.byteLength) { if (offset + 8 > arrayBuffer.byteLength) break; const fourCC = String.fromCharCode(uint8[offset],uint8[offset+1],uint8[offset+2],uint8[offset+3]), chunkSize = view.getUint32(offset + 4, true), paddedSize = chunkSize + (chunkSize % 2), totalSize = 8 + paddedSize; if (fourCC === 'VP8X') vp8xIdx = chunks.length; if (!metadataChunks.includes(fourCC)) chunks.push(uint8.slice(offset, offset + totalSize)); offset += totalSize; } if (vp8xIdx >= 0 && chunks[vp8xIdx].length >= 18) chunks[vp8xIdx][8] &= ~(0x20 | 0x04 | 0x08); const totalSize = chunks.reduce((s, c) => s + c.length, 0), newBuffer = new ArrayBuffer(12 + totalSize), newView = new DataView(newBuffer), newUint8 = new Uint8Array(newBuffer); newUint8.set([0x52,0x49,0x46,0x46], 0); newView.setUint32(4, 4 + totalSize, true); newUint8.set([0x57,0x45,0x42,0x50], 8); let wo = 12; for (const chunk of chunks) { newUint8.set(chunk, wo); wo += chunk.length; } return newBuffer; }
 
-        processBtn.addEventListener('click', async () => { if (!selectedFiles.length) return; processBtn.disabled = true; hideStatus(); try { const format = document.querySelector('input[name="format"]:checked').value, quality = parseInt(qualityInput.value) / 100, shouldRemoveMetadata = removeMetadataToggle.checked; const total = selectedFiles.length; if (zipToggle.checked) { const entries = [], used = new Set(); for (let i = 0; i < total; i++) { processBtn.textContent = `처리 중... (${i + 1}/${total})`; let name = generateOutputName(i, format); const dot = name.lastIndexOf('.'), stem = name.slice(0, dot), ext = name.slice(dot); for (let n = 2; used.has(name); n++) name = `${stem} (${n})${ext}`; used.add(name); entries.push({ name, blob: await processToBlob(selectedFiles[i], format, quality, shouldRemoveMetadata) }); } processBtn.textContent = 'ZIP 만드는 중...'; const zipBase = (!randomEachToggle.checked && !keepOriginalCheckbox.checked && baseFilenameInput.value.trim()) || 'images'; downloadBlob(await makeZip(entries), zipBase + '.zip'); showStatus(`✓ ${total}개 파일을 ZIP으로 저장했어요!`, 'success'); } else { for (let i = 0; i < total; i++) { processBtn.textContent = `처리 중... (${i + 1}/${total})`; let outputName = generateOutputName(i, format); await processAndDownload(selectedFiles[i], outputName, format, quality, shouldRemoveMetadata); if (i < total - 1) await sleep(DOWNLOAD_DELAY); } showStatus(`✓ ${total}개 파일 순서대로 처리 완료!`, 'success'); } } catch (err) { showStatus(`✗ 오류: ${err.message}`, 'error'); } processBtn.disabled = false; processBtn.textContent = '처리 및 다운로드'; });
+        processBtn.addEventListener('click', async () => { if (!selectedFiles.length) return; processBtn.disabled = true; hideStatus(); try { if (!(await prepareSaveFolder())) throw new Error('저장 폴더를 선택하지 않았거나 권한이 없어요'); const format = document.querySelector('input[name="format"]:checked').value, quality = parseInt(qualityInput.value) / 100, shouldRemoveMetadata = removeMetadataToggle.checked; const total = selectedFiles.length; if (zipToggle.checked) { const entries = [], used = new Set(); for (let i = 0; i < total; i++) { processBtn.textContent = `처리 중... (${i + 1}/${total})`; let name = generateOutputName(i, format); const dot = name.lastIndexOf('.'), stem = name.slice(0, dot), ext = name.slice(dot); for (let n = 2; used.has(name); n++) name = `${stem} (${n})${ext}`; used.add(name); entries.push({ name, blob: await processToBlob(selectedFiles[i], format, quality, shouldRemoveMetadata) }); } processBtn.textContent = 'ZIP 만드는 중...'; const zipBase = (!randomEachToggle.checked && !keepOriginalCheckbox.checked && baseFilenameInput.value.trim()) || 'images'; await saveOutput(await makeZip(entries), zipBase + '.zip'); showStatus(`✓ ${total}개 파일을 ZIP으로 저장했어요!`, 'success'); } else { for (let i = 0; i < total; i++) { processBtn.textContent = `처리 중... (${i + 1}/${total})`; let outputName = generateOutputName(i, format); await saveOutput(await processToBlob(selectedFiles[i], format, quality, shouldRemoveMetadata), outputName); if (!usingFolder() && i < total - 1) await sleep(DOWNLOAD_DELAY); } showStatus(`✓ ${total}개 파일 순서대로 처리 완료!`, 'success'); } if (usingFolder()) showStatus(`✓ 📁 ${saveDirHandle.name} 폴더에 저장 완료! (같은 이름은 덮어씀)`, 'success'); } catch (err) { showStatus(`✗ 오류: ${err.message}`, 'error'); } processBtn.disabled = false; processBtn.textContent = '처리 및 다운로드'; });
 
         async function processToBlob(file, format, quality, removeMetadata) { const arrayBuffer = await file.arrayBuffer(); let cleanedBuffer = arrayBuffer; if (removeMetadata) { if (file.type === 'image/png') cleanedBuffer = stripPNGMetadata(arrayBuffer); else if (file.type === 'image/jpeg') cleanedBuffer = stripJPEGMetadata(arrayBuffer); else if (file.type === 'image/webp') cleanedBuffer = stripWebPMetadata(arrayBuffer); } const blob = new Blob([cleanedBuffer], { type: file.type }), img = await createImageBitmap(blob), canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height; const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0); if (removeMetadata) { let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height); imageData = scrambleAlphaLSB(imageData); ctx.putImageData(imageData, 0, 0); } const mimeTypes = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }; return await new Promise(r => canvas.toBlob(r, mimeTypes[format], quality)); }
         function downloadBlob(blob, filename) { const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 15000); }
-        async function processAndDownload(file, filename, format, quality, removeMetadata) { downloadBlob(await processToBlob(file, format, quality, removeMetadata), filename); }
+        async function processAndDownload(file, filename, format, quality, removeMetadata) { if (!(await prepareSaveFolder())) { showToast('저장 폴더 권한이 없어요'); return; } await saveOutput(await processToBlob(file, format, quality, removeMetadata), filename); }
 
         function showStatus(msg, type) { status.textContent = msg; status.className = `status ${type}`; }
         function hideStatus() { status.className = 'status'; }
@@ -1616,7 +1649,7 @@
                 const newTags = content
                     .split(/[\n,]+/)
                     .map(t => t.trim().toLowerCase())
-                    .filter(t => t.length > 0 && t.length <= 20);
+                    .filter(t => t.length > 0 && t.length <= 60);
                 
                 if (newTags.length === 0) {
                     showToast('❌ 유효한 태그가 없습니다');
@@ -1792,6 +1825,66 @@
             updateImageGrid();
         });
         keepOriginalCheckbox.addEventListener('change', () => { if (keepOriginalCheckbox.checked && randomEachToggle.checked) { randomEachToggle.checked = false; baseFilenameInput.classList.add('disabled'); updateImageGrid(); } });
+
+        // 🔁 파일명 속 이름 바꾸기 (예: 루나 → 세라). 모든 출력 파일명에 적용
+        const nameFindInput = document.getElementById('nameFindInput'), nameReplaceInput = document.getElementById('nameReplaceInput'), nameReplaceHint = document.getElementById('nameReplaceHint');
+        const cleanFileText = s => s.replace(/[\\/:*?"<>|]/g, '');
+        function applyNameReplace(name) {
+            const find = nameFindInput.value.trim(); if (!find) return name;
+            const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : '';
+            const out = stem.split(find).join(cleanFileText(nameReplaceInput.value.trim()));
+            return (out || stem) + ext;
+        }
+        function updateNameReplaceHint() {
+            const find = nameFindInput.value.trim();
+            if (!find) { nameReplaceHint.innerHTML = '예) 루나_angry.png → 세라_angry.png (모든 파일에 한 번에 적용)'; return; }
+            const fmt = document.querySelector('input[name="format"]:checked').value;
+            const n = selectedFiles.filter((_, i) => baseOutputName(i, fmt).includes(find)).length;
+            nameReplaceHint.innerHTML = n ? `'<b>${find.replace(/</g, '&lt;')}</b>'가 들어간 파일 <b>${n}개</b>의 이름이 바뀌어요` : `'${find.replace(/</g, '&lt;')}'가 들어간 파일명이 없어요`;
+        }
+        nameFindInput.addEventListener('input', () => {
+            // 바꿀 대상이 원래 파일명에 있으므로, 다른 이름 방식이 안 정해져 있으면 '원본 파일명 유지'를 자동으로 켬
+            if (nameFindInput.value.trim() && !keepOriginalCheckbox.checked && !randomEachToggle.checked && !baseFilenameInput.value.trim()) {
+                keepOriginalCheckbox.checked = true; baseFilenameInput.classList.add('disabled'); showToast('원본 파일명 유지를 켰어요');
+            }
+            updateNameReplaceHint(); updateImageGrid();
+        });
+        nameReplaceInput.addEventListener('input', () => { updateImageGrid(); });
+        const _origUpdateImageGrid = updateImageGrid;
+        updateImageGrid = async function () { await _origUpdateImageGrid(); updateNameReplaceHint(); };
+
+        // 📁 폴더에 바로 저장 (PC 크롬/엣지 전용: File System Access API). 고른 폴더는 IndexedDB에 기억
+        const canPickFolder = typeof window.showDirectoryPicker === 'function';
+        const folderRow = document.getElementById('folderRow'), folderToggle = document.getElementById('folderToggle'), folderPickBtn = document.getElementById('folderPickBtn'), folderNameEl = document.getElementById('folderName');
+        let saveDirHandle = null;
+        function kvOpen() { return new Promise((res, rej) => { const r = indexedDB.open('imageEditAAA', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+        async function kvGet(k) { try { const db = await kvOpen(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } }
+        async function kvSet(k, v) { try { const db = await kvOpen(); await new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+        function renderFolder() { folderNameEl.textContent = saveDirHandle ? '저장 위치: ' + saveDirHandle.name : '선택한 폴더 없음'; folderPickBtn.textContent = saveDirHandle ? '폴더 바꾸기' : '폴더 선택'; }
+        function usingFolder() { return canPickFolder && folderToggle.checked && !!saveDirHandle; }
+        async function pickSaveFolder() {
+            try { saveDirHandle = await window.showDirectoryPicker({ id: 'imageEditAAA-save', mode: 'readwrite' }); await kvSet('saveDir', saveDirHandle); folderToggle.checked = true; try { localStorage.setItem('folderSave', '1'); } catch (e) {} renderFolder(); return true; }
+            catch (e) { if (e.name !== 'AbortError') showToast('폴더를 열 수 없어요: ' + e.message); return false; }
+        }
+        // 처리 시작 시 호출: 폴더 저장이 켜져 있으면 폴더/쓰기 권한 확보 (클릭 직후에 불러야 브라우저가 허용)
+        async function prepareSaveFolder() {
+            if (!canPickFolder || !folderToggle.checked) return true;
+            if (!saveDirHandle && !(await pickSaveFolder())) return false;
+            const opts = { mode: 'readwrite' };
+            if ((await saveDirHandle.queryPermission(opts)) === 'granted') return true;
+            return (await saveDirHandle.requestPermission(opts)) === 'granted';
+        }
+        async function saveOutput(blob, name) {
+            if (!usingFolder()) { downloadBlob(blob, name); return; }
+            const fh = await saveDirHandle.getFileHandle(name, { create: true }), w = await fh.createWritable();
+            await w.write(blob); await w.close();
+        }
+        if (canPickFolder) {
+            try { folderToggle.checked = localStorage.getItem('folderSave') === '1'; } catch (e) {}
+            kvGet('saveDir').then(hd => { if (hd) saveDirHandle = hd; renderFolder(); });
+            folderPickBtn.addEventListener('click', pickSaveFolder);
+            folderToggle.addEventListener('change', async () => { try { localStorage.setItem('folderSave', folderToggle.checked ? '1' : '0'); } catch (e) {} if (folderToggle.checked && !saveDirHandle) await pickSaveFolder(); });
+        }
 
     </script>
 </body>
